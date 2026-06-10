@@ -1,0 +1,24 @@
+{
+  "name": "blockchain-database",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema de asistencia con blockchain privada",
+  "scripts": {
+    "reset": "node scripts/reset-stack.mjs",
+    "contracts:compile": "pnpm --filter @attendance/contracts compile",
+    "contracts:test": "pnpm --filter @attendance/contracts test",
+    "contracts:deploy": "pnpm --filter @attendance/contracts deploy:ganache",
+    "subgraph:codegen": "pnpm --filter @attendance/subgraph codegen",
+    "subgraph:deploy": "pnpm --filter @attendance/subgraph deploy:local",
+    "api:dev": "pnpm --filter @attendance/api dev",
+    "web:dev": "pnpm --filter @attendance/web dev",
+    "dev": "pnpm run api:dev & pnpm run web:dev"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^11.1.1",
+      "onFail": "download"
+    }
+  }
+}

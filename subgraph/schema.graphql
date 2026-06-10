@@ -1,0 +1,15 @@
+type Employee @entity(immutable: false) {
+  id: ID!
+  active: Boolean!
+  registeredAt: BigInt!
+  records: [AttendanceRecord!]! @derivedFrom(field: "employee")
+}
+
+type AttendanceRecord @entity(immutable: true) {
+  id: ID!
+  employee: Employee!
+  type: String!
+  timestamp: BigInt!
+  registrar: Bytes!
+  txHash: Bytes!
+}

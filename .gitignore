@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.next/
+coverage/
+.env
+.env.local
+*.local
+packages/contracts/cache/
+packages/contracts/artifacts/
+packages/contracts/typechain-types/
+packages/contracts/deployments/
+subgraph/build/
+subgraph/generated/
+apps/api/data/
+*.log
+.DS_Store

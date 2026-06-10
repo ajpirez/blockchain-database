@@ -168,23 +168,23 @@ function resetGraphNodeDb() {
   waitForGraphNode();
 }
 
-function waitForGraphNode(maxAttempts = 30) {
+function waitForGraphNode(maxAttempts = 45) {
   console.log("  Esperando graph-node...");
   for (let i = 0; i < maxAttempts; i++) {
-    try {
-      const response = spawnSync(
-        "powershell",
-        ["-Command", `(Invoke-WebRequest -Uri '${GRAPH_ADMIN_URL}' -UseBasicParsing -TimeoutSec 2).StatusCode`],
-        { encoding: "utf8", shell: true },
-      );
-      const code = response.stdout?.trim();
-      if (code && code !== "000") {
-        console.log("  graph-node listo");
-        sleep(3000);
-        return;
-      }
-    } catch {
-      // retry
+    const response = spawnSync(
+      "powershell",
+      [
+        "-Command",
+        `try { (Invoke-WebRequest -Uri '${GRAPH_ADMIN_URL}' -UseBasicParsing -TimeoutSec 3).StatusCode } catch { if ($_.Exception.Response) { $_.Exception.Response.StatusCode.value__ } else { 0 } }`,
+      ],
+      { encoding: "utf8", shell: true },
+    );
+    const code = Number(response.stdout?.trim());
+    // 405 = admin JSON-RPC up; 200 also OK
+    if (code === 200 || code === 405) {
+      console.log("  graph-node listo");
+      sleep(5000);
+      return;
     }
     sleep(2000);
   }

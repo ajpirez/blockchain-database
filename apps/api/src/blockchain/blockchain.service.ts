@@ -26,7 +26,6 @@ export class BlockchainService implements OnModuleInit {
   onModuleInit() {
     const rpcUrl = this.config.get<string>('RPC_URL', 'http://127.0.0.1:7545');
     const privateKey = this.config.get<string>('PRIVATE_KEY');
-    const contractAddress = this.resolveContractAddress();
     const mnemonic = this.config.get<string>('GANACHE_MNEMONIC');
 
     this.provider = new ethers.JsonRpcProvider(rpcUrl);
@@ -42,22 +41,41 @@ export class BlockchainService implements OnModuleInit {
       this.logger.warn('No PRIVATE_KEY or GANACHE_MNEMONIC configured');
     }
 
+    const contractAddress = this.resolveContractAddress();
     if (contractAddress && this.wallet) {
-      this.contract = new ethers.Contract(contractAddress, ABI, this.wallet);
+      this.contract = this.createContract(contractAddress);
       this.logger.log(`Contract connected at ${contractAddress}`);
     }
   }
 
-  private resolveContractAddress(): string | undefined {
-    const fromEnv = this.config.get<string>('CONTRACT_ADDRESS');
-    if (fromEnv) return fromEnv;
+  private deploymentPath(): string {
+    return path.resolve(process.cwd(), '../../packages/contracts/deployments/ganache.json');
+  }
 
-    const deploymentPath = path.resolve(process.cwd(), '../../packages/contracts/deployments/ganache.json');
+  private createContract(address: string): ethers.Contract {
+    return new ethers.Contract(address, ABI, this.wallet);
+  }
+
+  private getContract(): ethers.Contract {
+    const address = this.resolveContractAddress();
+    if (!address) {
+      throw new Error('CONTRACT_ADDRESS no configurado');
+    }
+    if (!this.contract || (this.contract.target as string).toLowerCase() !== address.toLowerCase()) {
+      this.logger.warn(`Actualizando contrato: ${String(this.contract?.target ?? 'none')} → ${address}`);
+      this.contract = this.createContract(address);
+    }
+    return this.contract;
+  }
+
+  private resolveContractAddress(): string | undefined {
+    const deploymentPath = this.deploymentPath();
     if (fs.existsSync(deploymentPath)) {
       const deployment = JSON.parse(fs.readFileSync(deploymentPath, 'utf8')) as { address: string };
       return deployment.address;
     }
-    return undefined;
+
+    return this.config.get<string>('CONTRACT_ADDRESS') || undefined;
   }
 
   computeIdHash(rut: string): string {
@@ -79,25 +97,25 @@ export class BlockchainService implements OnModuleInit {
   }
 
   async checkIn(idHash: string) {
-    const tx = await this.contract.checkIn(this.toBytes32(idHash));
+    const tx = await this.getContract().checkIn(this.toBytes32(idHash));
     return tx.wait();
   }
 
   async checkOut(idHash: string) {
-    const tx = await this.contract.checkOut(this.toBytes32(idHash));
+    const tx = await this.getContract().checkOut(this.toBytes32(idHash));
     return tx.wait();
   }
 
   async isActiveOnChain(idHash: string): Promise<boolean> {
-    return this.contract.activeEmployees(this.toBytes32(idHash));
+    return this.getContract().activeEmployees(this.toBytes32(idHash));
   }
 
   async isInsideOnChain(idHash: string): Promise<boolean> {
-    return this.contract.isInside(this.toBytes32(idHash));
+    return this.getContract().isInside(this.toBytes32(idHash));
   }
 
   private getAdminContract(): ethers.Contract {
     const signer = this.adminWallet ?? this.wallet;
-    return this.contract.connect(signer) as ethers.Contract;
+    return this.getContract().connect(signer) as ethers.Contract;
   }
 }

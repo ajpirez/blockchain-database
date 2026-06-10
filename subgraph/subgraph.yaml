@@ -8,7 +8,7 @@ dataSources:
     name: AttendanceRegistry
     network: ganache
     source:
-      address: "0x99E5c02D6Ae2a9099C55323d71737a64225984db"
+      address: "0xd42c045644a2A43191040b4Db520808cB5110Bed"
       abi: AttendanceRegistry
       startBlock: 0
     mapping:
